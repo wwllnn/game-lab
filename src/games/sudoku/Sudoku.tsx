@@ -1,45 +1,49 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import Leaderboard from '../../components/Leaderboard'
+import { useRef, useState, type KeyboardEvent } from 'react'
 import GameList from '../../components/GameList'
 import type { GameName } from '../catalog'
 import GameStatus from '../../components/GameStatus'
 import HowToPlay from '../../components/HowToPlay'
 import PuzzleResult from '../../components/PuzzleResult'
-import { SUDOKU_STORAGE_KEY as STORAGE_KEY } from '../progress'
-import { conflicts, DIFFICULTIES, DIGITS, peers } from './rules'
-import { newSession, restoreSession, type Entry } from './session'
+import { conflicts, createPuzzle, DIFFICULTIES, DIGITS, peers, type Difficulty, type Puzzle } from './rules'
 import { useGameClock } from '../../hooks/useGameClock'
 import { formatTime } from '../../utils/formatTime'
 import './Sudoku.css'
 
-function loadSession() {
-  try {
-    const saved = restoreSession(localStorage.getItem(STORAGE_KEY))
-    if (saved) return saved
-  } catch { /* Play also works without storage. */ }
-  return newSession('easy')
+type Entry = { values: number[]; notes: number[][] }
+type Session = Puzzle & Entry & { difficulty: Difficulty; seconds: number; hints: number }
+
+function newSession(difficulty: Difficulty): Session {
+  const puzzle = createPuzzle(difficulty)
+  return {
+    ...puzzle,
+    difficulty,
+    values: [...puzzle.givens],
+    notes: Array.from({ length: 81 }, () => []),
+    seconds: 0,
+    hints: 0,
+  }
 }
 
 export default function Sudoku({ onSelectGame }: { onSelectGame: (game: GameName) => void }) {
-  const [session, setSession] = useState(loadSession)
+  const [submissionId, setSubmissionId] = useState(() => crypto.randomUUID())
+  const [session, setSession] = useState(() => newSession('easy'))
   const [selected, setSelected] = useState(0)
   const [notesMode, setNotesMode] = useState(false)
   const [showHowTo, setShowHowTo] = useState(false)
   const [history, setHistory] = useState<Entry[]>([])
-  const [message, setMessage] = useState('Choose a cell, then a number. Your progress saves automatically.')
+  const [message, setMessage] = useState('Choose a cell, then a number.')
   const cells = useRef<(HTMLButtonElement | null)[]>([])
   const won = session.values.every((v, i) => v === session.solution[i])
   const errors = conflicts(session.values)
   const filled = session.values.filter(Boolean).length
-
-  useEffect(() => {
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(session)) } catch { /* Play also works without storage. */ }
-  }, [session])
 
   useGameClock(!won, seconds => {
     setSession(previous => ({ ...previous, seconds: previous.seconds + seconds }))
   })
 
   function start(difficulty = session.difficulty) {
+    setSubmissionId(crypto.randomUUID())
     setSession(newSession(difficulty))
     setHistory([])
     setSelected(0)
@@ -134,6 +138,9 @@ export default function Sudoku({ onSelectGame }: { onSelectGame: (game: GameName
           </div>
         </section>
         <aside className="sidebar">
+          <Leaderboard key={submissionId} game="sudoku" mode={`${session.difficulty}${session.hints ? '-assisted' : ''}`}
+            label={`${session.difficulty}${session.hints ? ' · With hints' : ' · No hints'}`}
+            result={won ? { value: session.seconds, submissionId } : undefined} />
           <div className="tip-card">
             <span className="tip-icon" aria-hidden="true">✳</span>
             <span className="aside-kicker">A QUICK REMINDER</span>
@@ -142,7 +149,7 @@ export default function Sudoku({ onSelectGame }: { onSelectGame: (game: GameName
             <button onClick={() => setShowHowTo(true)}>How to play <span aria-hidden="true">→</span></button>
           </div>
           <GameList activeGame="sudoku" onSelectGame={onSelectGame} />
-          <div className="tiny-note">Use pencil notes to keep possibilities. Arrow keys move, N toggles notes, and Delete clears. Difficulty controls the number of starting clues. Progress saves on this device.</div>
+          <div className="tiny-note">Use pencil notes to keep possibilities. Arrow keys move, N toggles notes, and Delete clears. Difficulty controls the number of starting clues.</div>
         </aside>
       </div>
       <div className="how-strip"><div><span className="how-number">01</span><strong>SCAN</strong><span>Find the gaps</span></div><div><span className="how-number">02</span><strong>NOTE</strong><span>Keep possibilities</span></div><div><span className="how-number">03</span><strong>SOLVE</strong><span>One number at a time</span></div></div>
@@ -152,7 +159,7 @@ export default function Sudoku({ onSelectGame }: { onSelectGame: (game: GameName
           { title: 'Choose a square', description: 'Click or tap a cell, then use the number pad or keys 1–9. The starting numbers are fixed. Arrow keys move between cells.' },
           { title: 'Keep pencil notes', description: 'Turn Notes on, or press N, to record possible numbers in an empty cell. Enter a note again to remove it. Turn Notes off to place a number.' },
           { title: 'Check your reasoning', description: 'Red cells mark repeated numbers in a row, column, or box. A number can still be incorrect without creating a conflict. Use Erase or Delete to clear a cell, or Undo to reverse your last edit.' },
-          { title: 'Take a hint', description: 'Select an editable cell and press Hint to reveal its correct number. Complete the board to win. Difficulty changes the number of starting clues, and your progress saves on this device.' },
+          { title: 'Take a hint', description: 'Select an editable cell and press Hint to reveal its correct number. Complete the board to win. Difficulty changes the number of starting clues.' },
         ]}
         onClose={() => setShowHowTo(false)}
       />}

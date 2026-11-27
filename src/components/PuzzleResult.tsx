@@ -5,13 +5,15 @@ import { useModalDialog } from '../hooks/useModalDialog'
 type PuzzleResultProps = {
   description: string
   time: string
-  hints: number
+  hints?: number
+  secondaryStat?: { label: string; value: number }
+  replayLabel?: string
   detail: { label: string; value: string }
   onReplay: () => void
 }
 
 /** Mounted for a completed puzzle; a new puzzle unmounts and resets the celebration. */
-export default function PuzzleResult({ description, time, hints, detail, onReplay }: PuzzleResultProps) {
+export default function PuzzleResult({ description, time, hints = 0, secondaryStat, replayLabel = '↻ Play again', detail, onReplay }: PuzzleResultProps) {
   const [ready, setReady] = useState(false)
   const [dismissed, setDismissed] = useState(false)
   const replayButton = useRef<HTMLButtonElement>(null)
@@ -39,10 +41,10 @@ export default function PuzzleResult({ description, time, hints, detail, onRepla
         <p id={descriptionId}>{description}</p>
         <div className="result-stats">
           <div><span>TIME</span><strong>{time}</strong></div>
-          <div><span>HINTS</span><strong>{hints}</strong></div>
+          <div><span>{secondaryStat?.label ?? 'HINTS'}</span><strong>{secondaryStat?.value ?? hints}</strong></div>
           <div><span>{detail.label}</span><strong>{detail.value}</strong></div>
         </div>
-        <button ref={replayButton} className="result-primary" onClick={onReplay}>↻ Play again</button>
+        <button ref={replayButton} className="result-primary" onClick={onReplay}>{replayLabel}</button>
         <button className="result-secondary" onClick={() => setDismissed(true)}>View board →</button>
       </section>
     </dialog>

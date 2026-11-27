@@ -1,0 +1,14 @@
+.leaderboard { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 22px; color: var(--ink); }
+.leaderboard h3 { margin: 8px 0; font-size: 24px; }
+.leaderboard p, .leaderboard small { color: var(--muted); font-size: 13px; line-height: 1.6; }
+.leaderboard form { display: grid; gap: 10px; margin: 18px 0; }
+.leaderboard label { font-size: 13px; font-weight: 700; }
+.leaderboard input { width: 100%; min-width: 0; box-sizing: border-box; border: 1px solid var(--line); border-radius: 8px; background: var(--ground); color: var(--ink); padding: 10px; font: inherit; }
+.leaderboard button { cursor: pointer; border: 1px solid var(--line); border-radius: 8px; background: var(--soft); color: var(--ink); padding: 10px; font: inherit; font-size: 13px; }
+.leaderboard button:disabled { opacity: .6; cursor: default; }
+.leaderboard :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.leaderboard ol { padding-left: 24px; font-size: 14px; }
+.leaderboard li { padding: 9px 0 9px 4px; border-bottom: 1px solid var(--line); }
+.leaderboard li span { overflow-wrap: anywhere; }
+.leaderboard li strong { float: right; margin-left: 10px; font-variant-numeric: tabular-nums; }
+.leaderboard-refresh { margin: 4px 0; }

@@ -6,6 +6,32 @@
 
 .nonogram-play {
   padding: 0 28px 20px;
+  container-type: inline-size;
+}
+
+.nonogram-board-layout {
+  display: grid;
+  grid-template-columns: minmax(140px, 1fr) minmax(0, 520px) minmax(140px, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+.nonogram-board-layout .nonogram-scroll { grid-column: 2; min-width: 0; }
+.nonogram-levels { grid-column: 3; padding: 5px 0 5px 16px; border-left: 1px solid var(--line); }
+.nonogram-levels h3 { margin: 10px 0 7px; font: 700 24px/1.1 'Space Grotesk', sans-serif; letter-spacing: -.04em; }
+.nonogram-levels h3 span { color: var(--muted); font-size: 16px; }
+.nonogram-levels p { margin: 0; color: var(--muted); font-size: 11px; line-height: 1.5; }
+.nonogram-level-group { margin-top: 12px; }
+.nonogram-level-size { display: block; margin-bottom: 8px; color: var(--muted); font-size: 11px; font-weight: 700; }
+.nonogram-level-buttons { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
+.nonogram-level-button { min-height: 28px; padding: 5px 9px; border: 1px solid var(--line); border-radius: 6px; background: var(--soft); color: var(--ink); font-size: 11px; }
+.nonogram-level-button:hover { border-color: var(--green); }
+.nonogram-level-button.active { border-color: var(--ink); background: var(--ink); color: var(--surface); }
+
+@container (max-width: 760px) {
+  .nonogram-board-layout { grid-template-columns: minmax(0, 1fr); }
+  .nonogram-board-layout .nonogram-scroll,
+  .nonogram-levels { grid-column: 1; }
+  .nonogram-levels { padding: 18px 0 0; border-left: 0; border-top: 1px solid var(--line); }
 }
 
 .nonogram-toolbar {
@@ -164,13 +190,6 @@
   color: var(--muted);
   font-size: 12px;
   line-height: 1.5;
-  text-align: center;
-}
-
-.nonogram-save-note {
-  margin: 0;
-  color: var(--muted);
-  font-size: 10px;
   text-align: center;
 }
 

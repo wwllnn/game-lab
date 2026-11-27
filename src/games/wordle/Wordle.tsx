@@ -1,4 +1,5 @@
-import { useEffect, useState, type CSSProperties } from 'react'
+import Leaderboard from '../../components/Leaderboard'
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import GameList from '../../components/GameList'
 import type { GameName } from '../catalog'
 import GameStatus from '../../components/GameStatus'
@@ -20,6 +21,7 @@ type WordStatus = 'playing' | 'won' | 'lost'
 const keyboardRows = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM']
 
 function Wordle({ onSelectGame }: { onSelectGame: (game: GameName) => void }) {
+  const [submissionId, setSubmissionId] = useState(() => crypto.randomUUID())
   const [wordLength, setWordLength] = useState<WordLength>(WORD_LENGTH)
   const [answer, setAnswer] = useState(chooseAnswer)
   const [guesses, setGuesses] = useState<Guess[]>([])
@@ -30,11 +32,17 @@ function Wordle({ onSelectGame }: { onSelectGame: (game: GameName) => void }) {
   const [resultReady, setResultReady] = useState(false)
   const [resultDismissed, setResultDismissed] = useState(false)
   const [wordSearch, setWordSearch] = useState('')
+  const mainRef = useRef<HTMLElement>(null)
+  const instructionsRef = useRef<HTMLDivElement>(null)
+  const resultRef = useRef<HTMLElement>(null)
 
   const colors = keyboardResults(guesses)
   const guessesLeft = MAX_GUESSES - guesses.length
   const showResult = status !== 'playing' && resultReady && !resultDismissed
-  const possibleWords = possibleAnswers(guesses, wordLength)
+  const possibleWords = useMemo(
+    () => possibleAnswers(guesses, wordLength),
+    [guesses, wordLength],
+  )
   const matchingWords = possibleWords.filter((word) =>
     word.includes(wordSearch.trim().toLowerCase()),
   )
@@ -116,17 +124,45 @@ function Wordle({ onSelectGame }: { onSelectGame: (game: GameName) => void }) {
   useEffect(() => {
     if (!showHowTo && !showResult) return
 
-    function onEscape(event: globalThis.KeyboardEvent) {
-      if (event.key !== 'Escape') return
-      if (showHowTo) setShowHowTo(false)
-      else setResultDismissed(true)
+    const dialog = showHowTo ? instructionsRef.current : resultRef.current
+    const main = mainRef.current
+    if (!dialog || !main) return
+    const previousFocus = document.activeElement
+    const buttons = Array.from(dialog.querySelectorAll<HTMLButtonElement>('button:not(:disabled)'))
+    const first = buttons[0]
+    const last = buttons[buttons.length - 1]
+
+    main.inert = true
+    first?.focus()
+
+    function onDialogKeyDown(event: globalThis.KeyboardEvent) {
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        if (showHowTo) setShowHowTo(false)
+        else setResultDismissed(true)
+      } else if (event.key === 'Tab') {
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault()
+          last?.focus()
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault()
+          first?.focus()
+        }
+      }
     }
 
-    window.addEventListener('keydown', onEscape)
-    return () => window.removeEventListener('keydown', onEscape)
+    window.addEventListener('keydown', onDialogKeyDown)
+    return () => {
+      window.removeEventListener('keydown', onDialogKeyDown)
+      main.inert = false
+      if (previousFocus instanceof HTMLElement && previousFocus.isConnected) {
+        previousFocus.focus()
+      }
+    }
   }, [showHowTo, showResult])
 
   function newRound(length: WordLength = wordLength) {
+    setSubmissionId(crypto.randomUUID())
     setWordLength(length)
     setAnswer(chooseAnswer(length))
     setGuesses([])
@@ -140,7 +176,7 @@ function Wordle({ onSelectGame }: { onSelectGame: (game: GameName) => void }) {
 
   return (
     <div className="word-game">
-      <main id="top">
+      <main id="top" ref={mainRef}>
         <section className="intro">
           <div className="eyebrow">
             <span className="eyebrow-line" /> THE CLASSICS, REIMAGINED{' '}
@@ -156,7 +192,14 @@ function Wordle({ onSelectGame }: { onSelectGame: (game: GameName) => void }) {
           <div className="game-column">
             <div className="mode-bar" role="group" aria-label="Choose word length">
               {WORD_LENGTHS.map(length => (
-                <button key={length} className={`mode-button${wordLength === length ? ' active' : ''}`} aria-pressed={wordLength === length} onClick={() => newRound(length)}>{length} letters</button>
+                <button
+                  key={length}
+                  className={`mode-button${wordLength === length ? ' active' : ''}`}
+                  aria-pressed={wordLength === length}
+                  onClick={() => newRound(length)}
+                >
+                  {length} letters
+                </button>
               ))}
             </div>
             <div className="game-card word-card">
@@ -284,6 +327,8 @@ function Wordle({ onSelectGame }: { onSelectGame: (game: GameName) => void }) {
           </div>
 
           <aside className="sidebar">
+            <Leaderboard key={submissionId} game="wordle" mode={String(wordLength)} label={`${wordLength} letters`} metric="guesses"
+              result={status === 'won' ? { value: guesses.length, submissionId } : undefined} />
             <div className="tip-card">
               <span className="tip-icon">✳</span>
               <span className="aside-kicker">A QUICK REMINDER</span>
@@ -355,12 +400,11 @@ function Wordle({ onSelectGame }: { onSelectGame: (game: GameName) => void }) {
             if (event.target === event.currentTarget) setShowHowTo(false)
           }}
         >
-          <div className="modal" role="dialog" aria-modal="true" aria-labelledby="word-how-title">
+          <div ref={instructionsRef} className="modal" role="dialog" aria-modal="true" aria-labelledby="word-how-title">
             <button
               className="modal-close"
               onClick={() => setShowHowTo(false)}
               aria-label="Close instructions"
-              autoFocus
             >
               ×
             </button>
@@ -409,6 +453,7 @@ function Wordle({ onSelectGame }: { onSelectGame: (game: GameName) => void }) {
         >
           {status === 'won' && <Fireworks />}
           <section
+            ref={resultRef}
             className={`result-dialog result-${status}`}
             role="dialog"
             aria-modal="true"
@@ -437,7 +482,7 @@ function Wordle({ onSelectGame }: { onSelectGame: (game: GameName) => void }) {
                 </strong>
               </div>
             </div>
-            <button className="result-primary" onClick={() => newRound()} autoFocus>
+            <button className="result-primary" onClick={() => newRound()}>
               ↻ Play again
             </button>
             <button className="result-secondary" onClick={() => setResultDismissed(true)}>

@@ -1,59 +1,58 @@
-import { useEffect, useId, useReducer, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react'
+import Leaderboard from '../../components/Leaderboard'
+import { useId, useReducer, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react'
 import GameList from '../../components/GameList'
 import type { GameName } from '../catalog'
 import GameStatus from '../../components/GameStatus'
 import HowToPlay from '../../components/HowToPlay'
 import PuzzleResult from '../../components/PuzzleResult'
-import { isSolved, lineComplete, SIZES, strokeCells, type Mark, type Size } from './rules'
-import { newSession, restoreSession, sessionReducer, STORAGE_KEY } from './session'
+import { gameReducer, newGame, isSolved, lineComplete, puzzlesFor, SIZES, strokeCells, type Mark, type Puzzle, type Size } from './rules'
 import { useGameClock } from '../../hooks/useGameClock'
 import { formatTime } from '../../utils/formatTime'
 import './Nonograms.css'
 
 type Tool = 'fill' | 'cross' | 'erase'
 type Stroke = { pointerId: number; mark: Mark; last: number; marks: Mark[] }
-
-function loadSession() {
-  try {
-    const saved = restoreSession(localStorage.getItem(STORAGE_KEY))
-    if (saved) return saved
-  } catch { /* Storage may be unavailable; the game still works. */ }
-  return newSession(5)
-}
+const LEVELS = SIZES.flatMap(size => puzzlesFor(size))
 
 export default function Nonograms({ onSelectGame }: { onSelectGame: (game: GameName) => void }) {
-  const [session, dispatch] = useReducer(sessionReducer, undefined, loadSession)
+  const [submissionId, setSubmissionId] = useState(() => crypto.randomUUID())
+  const [game, dispatch] = useReducer(gameReducer, undefined, () => newGame(5, undefined, LEVELS[0].id))
   const [tool, setTool] = useState<Tool>('fill')
   const [showHowTo, setShowHowTo] = useState(false)
   const [selected, setSelected] = useState(0)
   const [draft, setDraft] = useState<Mark[] | null>(null)
+  const [completed, setCompleted] = useState<Set<string>>(() => new Set())
   const [message, setMessage] = useState('Follow the clues to uncover a picture. Select a tool, then tap or drag.')
   const stroke = useRef<Stroke | null>(null)
   const buttons = useRef<(HTMLButtonElement | null)[]>([])
   const board = useRef<HTMLDivElement | null>(null)
   const clueId = useId()
-  const { puzzle } = session
+  const { puzzle } = game
   const { size } = puzzle
-  const marks = draft ?? session.marks
-  const won = isSolved(session.marks, puzzle)
-  const started = session.history.length > 0 || session.marks.some(mark => mark !== 0)
+  const marks = draft ?? game.marks
+  const won = isSolved(game.marks, puzzle)
+  const level = LEVELS.findIndex(item => item.id === puzzle.id) + 1
+  const completedCount = new Set([...completed, ...(won ? [puzzle.id] : [])]).size
+  const started = game.history.length > 0 || game.marks.some(mark => mark !== 0)
   const timing = started && !won
   const filled = marks.filter(mark => mark === 1).length
   const rowClueWidth = Math.max(...puzzle.rows.map(clues => clues.length))
   const columnClueHeight = Math.max(...puzzle.columns.map(clues => clues.length))
 
-  useEffect(() => {
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(session)) }
-    catch { /* Private browsing and full storage must not interrupt play. */ }
-  }, [session])
-
   useGameClock(timing, seconds => dispatch({ type: 'tick', seconds }))
 
-  function start(nextSize: Size = size) {
-    if (!won && started && !window.confirm('Start another puzzle? This replaces your current progress.')) return
+  function start(nextSize: Size = size, chosen?: Puzzle) {
+    if (chosen?.id === puzzle.id) return
+    setSubmissionId(crypto.randomUUID())
+    if (won) setCompleted(previous => new Set([...previous, puzzle.id]))
+    const choices = LEVELS.filter(item => item.size === nextSize)
+    const current = choices.findIndex(item => item.id === puzzle.id)
+    const next = chosen ?? choices[(current + 1) % choices.length]
+    const currentStroke = stroke.current
     stroke.current = null
+    if (currentStroke && board.current?.hasPointerCapture(currentStroke.pointerId)) board.current.releasePointerCapture(currentStroke.pointerId)
     setDraft(null)
-    dispatch({ type: 'replace', session: newSession(nextSize, puzzle.id) })
+    dispatch({ type: 'replace', game: newGame(nextSize, puzzle.id, next.id) })
     setSelected(0)
     setMessage('A fresh picture to discover. Follow the runs, leave space between them.')
   }
@@ -61,7 +60,7 @@ export default function Nonograms({ onSelectGame }: { onSelectGame: (game: GameN
   function edit(index: number, chosenTool: Tool = tool) {
     if (won || showHowTo || stroke.current) return
     const target: Mark = chosenTool === 'fill' ? 1 : chosenTool === 'cross' ? -1 : 0
-    const next = [...session.marks]
+    const next = [...game.marks]
     next[index] = next[index] === target ? 0 : target
     dispatch({ type: 'paint', marks: next })
     setMessage(`Row ${Math.floor(index / size) + 1}, column ${index % size + 1}: ${next[index] === 1 ? 'filled' : next[index] === -1 ? 'crossed out' : 'cleared'}.`)
@@ -71,8 +70,8 @@ export default function Nonograms({ onSelectGame }: { onSelectGame: (game: GameN
     if (won || showHowTo || stroke.current || (event.button !== 0 && event.button !== 2)) return
     event.preventDefault()
     const target: Mark = event.button === 2 ? -1 : tool === 'fill' ? 1 : tool === 'cross' ? -1 : 0
-    const mark = session.marks[index] === target ? 0 : target
-    const next = [...session.marks]
+    const mark = game.marks[index] === target ? 0 : target
+    const next = [...game.marks]
     next[index] = mark
     stroke.current = { pointerId: event.pointerId, mark, last: index, marks: next }
     setDraft(next)
@@ -149,9 +148,9 @@ export default function Nonograms({ onSelectGame }: { onSelectGame: (game: GameN
               <button className="new-game" onClick={() => start()}>New puzzle ↗</button>
             </div>
             <div className="stats-row">
-              <div className="stat"><div><span className="stat-label">TIME</span><strong>{formatTime(session.seconds)}</strong></div></div>
+              <div className="stat"><div><span className="stat-label">TIME</span><strong>{formatTime(game.seconds)}</strong></div></div>
               <div className="stat"><div><span className="stat-label">FILLED</span><strong>{filled}</strong></div></div>
-              <div className="stat"><div><span className="stat-label">HINTS</span><strong>{session.hints}</strong></div></div>
+              <div className="stat"><div><span className="stat-label">HINTS</span><strong>{game.hints}</strong></div></div>
             </div>
 
             <div className="nonogram-play">
@@ -165,6 +164,7 @@ export default function Nonograms({ onSelectGame }: { onSelectGame: (game: GameN
                 ))}
               </div>
 
+              <div className="nonogram-board-layout">
               <div className="nonogram-scroll" tabIndex={0} role="region" aria-label="Puzzle area. Scroll horizontally on larger boards.">
                 <div className="nonogram-board" ref={board} role="group" aria-label="Picture puzzle. Arrow keys move. F fills, X crosses out, Delete erases."
                   style={{ '--nonogram-size': size, '--row-clue-width': `${Math.max(48, rowClueWidth * 17 + 12)}px`, '--column-clue-height': `${columnClueHeight * 19 + 14}px` } as CSSProperties}
@@ -203,17 +203,41 @@ export default function Nonograms({ onSelectGame }: { onSelectGame: (game: GameN
                 </div>
               </div>
 
+                <section className="nonogram-levels" aria-labelledby="nonogram-level-title">
+                  <span className="aside-kicker">CURRENT LEVEL</span>
+                  <h3 id="nonogram-level-title">Level {level}<span> / {LEVELS.length}</span></h3>
+                  <p>{completedCount} of {LEVELS.length} completed this visit</p>
+                  {SIZES.map(boardSize => (
+                    <div className="nonogram-level-group" key={boardSize} role="group" aria-label={`${boardSize} by ${boardSize} levels`}>
+                      <span className="nonogram-level-size">{boardSize} × {boardSize}</span>
+                      <div className="nonogram-level-buttons">
+                        {LEVELS.filter(item => item.size === boardSize).map(item => {
+                          const number = LEVELS.indexOf(item) + 1
+                          const active = item.id === puzzle.id
+                          const solved = completed.has(item.id) || active && won
+                          return <button key={item.id} className={`nonogram-level-button${active ? ' active' : ''}`}
+                            aria-current={active ? 'step' : undefined}
+                            aria-label={`Level ${number}, ${boardSize} by ${boardSize}${solved ? ', completed' : ''}`}
+                            onClick={() => start(item.size, item)}>{number}</button>
+                        })}
+                      </div>
+                    </div>
+                  ))}
+                </section>
+              </div>
               <div className="nonogram-actions">
-                <button onClick={() => { dispatch({ type: 'undo' }); setMessage('Last edit undone.') }} disabled={won || !session.history.length || draft !== null}>Undo</button>
+                <button onClick={() => { dispatch({ type: 'undo' }); setMessage('Last edit undone.') }} disabled={won || !game.history.length || draft !== null}>Undo</button>
                 <button onClick={() => { dispatch({ type: 'hint' }); setMessage('One cell revealed or corrected. You can undo this hint.') }} disabled={won || draft !== null}>Reveal a cell</button>
               </div>
-              <p className="nonogram-message" role="status">{won ? `Picture revealed: ${puzzle.name}! Solved in ${formatTime(session.seconds)} with ${session.hints} ${session.hints === 1 ? 'hint' : 'hints'}.` : message}</p>
-              <p className="nonogram-save-note">Progress saves on this device when browser storage is available.</p>
+              <p className="nonogram-message" role="status">{won ? `Picture revealed: ${puzzle.name}! Solved in ${formatTime(game.seconds)} with ${game.hints} ${game.hints === 1 ? 'hint' : 'hints'}.` : message}</p>
             </div>
           </div>
         </section>
 
         <aside className="sidebar">
+          <Leaderboard key={submissionId} game="nonograms" mode={`${puzzle.id}${game.hints ? '-assisted' : ''}`}
+            label={`${puzzle.name}${game.hints ? ' · With hints' : ' · No hints'}`}
+            result={won ? { value: game.seconds, submissionId } : undefined} />
           <div className="tip-card">
             <span className="tip-icon" aria-hidden="true">✳</span>
             <span className="aside-kicker">A QUICK REMINDER</span>
@@ -236,14 +260,14 @@ export default function Nonograms({ onSelectGame }: { onSelectGame: (game: GameN
           { title: 'Read the runs', description: 'Each number describes a consecutive run of filled squares, in order. For example, 3 1 means three filled squares, at least one empty square, then one filled square. A 0 means the whole line is empty.' },
           { title: 'Fill or cross out', description: 'Choose Fill to color squares, Cross out to mark known empty spaces, or Erase to clear them. Tap again to clear a mark, or drag across several cells. Right-click also crosses out. Each stroke is one undo step.' },
           { title: 'Use both directions', description: 'Compare the row and column clues to find overlaps. Clues dim when the filled runs match. Fill the correct picture to win; you do not need to cross out every empty square.' },
-          { title: 'Use the controls', description: 'Arrow keys move, F fills, X crosses out, and Delete erases. Undo reverses an edit; Reveal a cell gives a hint. Choose a board size or New puzzle for another picture. Progress saves on this device.' },
+          { title: 'Use the controls', description: 'Arrow keys move, F fills, X crosses out, and Delete erases. Undo reverses an edit; Reveal a cell gives a hint. Choose a board size or New puzzle for another picture.' },
         ]}
         onClose={() => setShowHowTo(false)}
       />}
       {won && <PuzzleResult
         description={`You revealed ${puzzle.name}. A little logic, a lovely little picture.`}
-        time={formatTime(session.seconds)}
-        hints={session.hints}
+        time={formatTime(game.seconds)}
+        hints={game.hints}
         detail={{ label: 'GRID', value: `${size} × ${size}` }}
         onReplay={() => start()}
       />}

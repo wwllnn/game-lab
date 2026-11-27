@@ -4,7 +4,9 @@ import Minesweeper from './games/minesweeper/Minesweeper'
 import Merge2048 from './games/merge2048/Merge2048'
 import Sudoku from './games/sudoku/Sudoku'
 import Nonograms from './games/nonograms/Nonograms'
-import { clearGameProgress } from './games/progress'
+import ColorLink from './games/colorlink/Colorlink'
+import Sokoban from './games/sokoban/Sokoban'
+import Solitaire from './games/solitaire/Solitaire'
 import './App.css'
 
 const Wordle = lazy(() => import('./games/wordle/Wordle'))
@@ -23,8 +25,6 @@ function App() {
 
   const changeGame = useCallback((game: GameName) => {
     if (game === activeGame) return
-    clearGameProgress(activeGame)
-    clearGameProgress(game)
     setActiveGame(game)
   }, [activeGame])
 
@@ -75,7 +75,9 @@ function App() {
       {activeGame === 'merge2048' && <Merge2048 onSelectGame={selectGame} />}
       {activeGame === 'sudoku' && <Sudoku onSelectGame={selectGame} />}
       {activeGame === 'nonograms' && <Nonograms onSelectGame={selectGame} />}
-
+      {activeGame === 'colorlink' && <ColorLink onSelectGame={selectGame} />}
+      {activeGame === 'sokoban' && <Sokoban onSelectGame={selectGame} />}
+      {activeGame === 'solitaire' && <Solitaire onSelectGame={selectGame} />}
       <footer>
         <span>
           FIELDNOTES <span className="footer-star">✳</span> GAME LAB

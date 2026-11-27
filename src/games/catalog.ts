@@ -4,6 +4,9 @@ export const GAMES = [
   { id: 'merge2048', label: '2048', number: '03', query: '2048' },
   { id: 'sudoku', label: 'Sudoku', number: '04', query: 'sudoku' },
   { id: 'nonograms', label: 'Nonograms', number: '05', query: 'nonograms' },
+  { id: 'colorlink', label: 'Color Link', number: '06', query: 'colorlink' },
+  { id: 'sokoban', label: 'Sokoban', number: '07', query: 'sokoban' },
+  { id: 'solitaire', label: 'Solitaire', number: '08', query: 'solitaire' },
 ] as const
 
 export type GameName = typeof GAMES[number]['id']

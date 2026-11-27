@@ -1,10 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  choosePuzzle, countSolutions, getClues, isSolved, lineComplete, linePatterns,
+  newGame, gameReducer, choosePuzzle, countSolutions, getClues, isSolved, lineComplete, linePatterns,
   puzzlesFor, runs, SIZES, strokeCells,
 } from '../src/games/nonograms/rules.ts'
-import { newSession, restoreSession, sessionReducer } from '../src/games/nonograms/session.ts'
 
 test('clues count filled runs, preserve order, and represent empty lines', () => {
   assert.deepEqual(runs([0, 1, 1, 1, -1, 1, 0]), [3, 1])
@@ -15,7 +14,7 @@ test('clues count filled runs, preserve order, and represent empty lines', () =>
   assert.equal(lineComplete([1, 0, 1, 1], [2, 1]), false)
 })
 
-test('every illustration and rotation has exactly one solution to its clues', () => {
+test('every selectable illustration has exactly one solution to its clues', () => {
   for (const size of SIZES) {
     const catalog = puzzlesFor(size)
     const seen = new Set()
@@ -25,6 +24,43 @@ test('every illustration and rotation has exactly one solution to its clues', ()
       assert.equal(countSolutions(puzzle), 1, puzzle.id)
       assert.ok(!seen.has(puzzle.solution.join('')), `duplicate picture ${puzzle.id}`)
       seen.add(puzzle.solution.join(''))
+    }
+  }
+})
+
+test('level pictures remain distinct under rotations and reflections', () => {
+  for (const size of SIZES) {
+    const signatures = puzzlesFor(size).map(puzzle => {
+      const orientations = []
+      for (let mirror = 0; mirror < 2; mirror++) {
+        for (let turn = 0; turn < 4; turn++) {
+          const picture = Array(size * size)
+          puzzle.solution.forEach((value, cell) => {
+            let row = Math.floor(cell / size)
+            let col = cell % size
+            if (mirror) col = size - 1 - col
+            for (let i = 0; i < turn; i++) [row, col] = [col, size - 1 - row]
+            picture[row * size + col] = value
+          })
+          orientations.push(picture.join(''))
+        }
+      }
+      return orientations.sort()[0]
+    })
+    assert.equal(new Set(signatures).size, signatures.length, `${size}×${size} levels must have different pictures`)
+  }
+  assert.equal(puzzlesFor(5).length, 10)
+})
+
+test('choosing a numbered level starts that exact puzzle with clean state', () => {
+  for (const size of SIZES) {
+    for (const puzzle of puzzlesFor(size)) {
+      const state = newGame(size, undefined, puzzle.id)
+      assert.equal(state.puzzle.id, puzzle.id)
+      assert.deepEqual(state.marks, Array(size * size).fill(0))
+      assert.deepEqual(state.history, [])
+      assert.equal(state.seconds, 0)
+      assert.equal(state.hints, 0)
     }
   }
 })
@@ -57,14 +93,14 @@ test('only filled squares affect victory; crosses are optional and wrong fills p
 })
 
 test('a whole stroke is one immutable undo step and no-op strokes do not consume undo', () => {
-  const state = newSession(5)
+  const state = newGame(5)
   const marks = [...state.marks]
   for (const i of strokeCells(0, 4, 5)) marks[i] = 1
-  const next = sessionReducer(state, { type: 'paint', marks })
+  const next = gameReducer(state, { type: 'paint', marks })
   assert.deepEqual(state.marks, Array(25).fill(0))
   assert.equal(next.history.length, 1)
-  assert.equal(sessionReducer(next, { type: 'paint', marks: [...marks] }), next)
-  const undone = sessionReducer(next, { type: 'undo' })
+  assert.equal(gameReducer(next, { type: 'paint', marks: [...marks] }), next)
+  const undone = gameReducer(next, { type: 'undo' })
   assert.deepEqual(undone.marks, state.marks)
   assert.equal(undone.history.length, 0)
   assert.deepEqual(strokeCells(0, 20, 5), [0, 5, 10, 15, 20])
@@ -73,49 +109,36 @@ test('a whole stroke is one immutable undo step and no-op strokes do not consume
 })
 
 test('hints correct mistakes, can be undone, and keep an honest hint count', () => {
-  let state = newSession(5)
+  let state = newGame(5)
   const wrong = [...state.marks]
   wrong[state.puzzle.solution.indexOf(0)] = 1
-  state = sessionReducer(state, { type: 'paint', marks: wrong })
-  const hinted = sessionReducer(state, { type: 'hint' })
+  state = gameReducer(state, { type: 'paint', marks: wrong })
+  const hinted = gameReducer(state, { type: 'hint' })
   assert.equal(hinted.hints, 1)
   const changed = hinted.marks.findIndex((v, i) => v !== state.marks[i])
   assert.ok(changed >= 0)
   assert.equal(hinted.marks[changed] === 1, hinted.puzzle.solution[changed] === 1)
-  const undone = sessionReducer(hinted, { type: 'undo' })
+  const undone = gameReducer(hinted, { type: 'undo' })
   assert.deepEqual(undone.marks, state.marks)
   assert.equal(undone.hints, 1)
 })
 
 test('completed puzzles stop the clock and reject edits until a new puzzle starts', () => {
-  const state = newSession(5)
+  const state = newGame(5)
   const won = { ...state, marks: [...state.puzzle.solution] }
   for (const action of [{ type: 'hint' }, { type: 'undo' }, { type: 'tick', seconds: 5 }, { type: 'paint', marks: state.marks }]) {
-    assert.equal(sessionReducer(won, action), won)
+    assert.equal(gameReducer(won, action), won)
   }
-  assert.equal(sessionReducer(won, { type: 'replace', session: state }), state)
-  assert.equal(sessionReducer(state, { type: 'tick', seconds: 5 }).seconds, 5)
-})
-
-test('save restoration validates data, restores undo, and uses catalog clues and solutions', () => {
-  const state = newSession(10)
-  const edited = sessionReducer(state, { type: 'hint' })
-  assert.deepEqual(restoreSession(JSON.stringify(edited)), edited)
-  const tampered = { ...edited, puzzle: { ...edited.puzzle, solution: [], rows: [] } }
-  assert.deepEqual(restoreSession(JSON.stringify(tampered)), edited)
-  assert.deepEqual(restoreSession(JSON.stringify({ ...edited, daily: '2026-11-02' })), edited)
-  for (const raw of [null, '{', '{}', JSON.stringify({ ...edited, marks: [1] }), JSON.stringify({ ...edited, hints: -1 }), JSON.stringify({ ...edited, history: [[2]] })]) {
-    assert.equal(restoreSession(raw), null)
-  }
+  assert.equal(gameReducer(won, { type: 'replace', game: state }), state)
+  assert.equal(gameReducer(state, { type: 'tick', seconds: 5 }).seconds, 5)
 })
 
 test('undo history stays bounded during long play', () => {
-  let state = newSession(5)
+  let state = newGame(5)
   for (let i = 0; i < 120; i++) {
     const marks = [...state.marks]
     marks[0] = i % 2 ? -1 : 1
-    state = sessionReducer(state, { type: 'paint', marks })
+    state = gameReducer(state, { type: 'paint', marks })
   }
   assert.equal(state.history.length, 100)
-  assert.ok(restoreSession(JSON.stringify(state)))
 })

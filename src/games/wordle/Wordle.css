@@ -1,7 +1,3 @@
-.word-card {
-  padding-bottom: 0;
-}
-
 .word-stats .stat {
   text-align: center;
 }
@@ -49,7 +45,6 @@
 }
 
 .word-tile.scored {
-  color: white;
   border-color: transparent;
   animation: word-flip 650ms ease-in-out var(--tile-delay) both;
 }
@@ -111,17 +106,10 @@
 
 .word-key:hover {
   transform: translateY(-2px);
-  background: #e2e8dc;
 }
 
-.word-key.correct:hover {
-  background: #568d70;
-}
-.word-key.present:hover {
-  background: #dda44e;
-}
-.word-key.absent:hover {
-  background: #8c958f;
+.word-key:not(.correct, .present, .absent):hover {
+  background: #e2e8dc;
 }
 
 .word-key.wide {
@@ -143,10 +131,6 @@
   font-size: 9px;
   font-weight: 800;
   letter-spacing: 0.1em;
-}
-
-.word-card-bottom .control-button {
-  margin: 0;
 }
 
 .word-bank {
@@ -224,14 +208,17 @@
 }
 
 @keyframes word-flip {
-  0% {
+  0%, 100% {
     transform: rotateX(0);
   }
   50% {
     transform: rotateX(90deg);
   }
-  100% {
-    transform: rotateX(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .word-tile.scored {
+    animation: none;
   }
 }
 

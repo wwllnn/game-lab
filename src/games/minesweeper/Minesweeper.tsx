@@ -23,15 +23,16 @@ import Fireworks from '../../components/Fireworks'
 import GameList from '../../components/GameList'
 import type { GameName } from '../catalog'
 import GameStatus from '../../components/GameStatus'
+import Leaderboard from '../../components/Leaderboard'
 import './Minesweeper.css'
 
-type Game = { board: Board; status: Status; mode: Difficulty; seconds: number }
+type Game = { board: Board; status: Status; mode: Difficulty; seconds: number; submissionId: string }
 type Scores = Partial<Record<Difficulty, number>>
 const modes: Difficulty[] = ['beginner', 'intermediate', 'expert']
 
 function newGame(mode: Difficulty): Game {
   const { rows, cols } = settings[mode]
-  return { board: emptyBoard(rows, cols), status: 'ready', mode, seconds: 0 }
+  return { board: emptyBoard(rows, cols), status: 'ready', mode, seconds: 0, submissionId: crypto.randomUUID() }
 }
 
 function readScores(): Scores {
@@ -537,6 +538,8 @@ function Minesweeper({ onSelectGame }: { onSelectGame: (game: GameName) => void 
             </div>
           </div>
           <aside className="sidebar">
+            <Leaderboard key={game.submissionId} game="minesweeper" mode={game.mode} label={settings[game.mode].label}
+              result={game.status === 'won' ? { value: game.seconds, submissionId: game.submissionId } : undefined} />
             <div className="tip-card">
               <span className="tip-icon">✳</span>
               <span className="aside-kicker">A QUICK REMINDER</span>

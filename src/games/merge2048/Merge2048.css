@@ -1,3 +1,11 @@
+.merge-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  padding: 12px 29px;
+  border-bottom: 1px solid var(--line);
+}
+
 .merge-stats .stat {
   text-align: center;
 }
@@ -25,17 +33,9 @@
   width: 180px;
 }
 
-.merge-best-stat {
-  position: relative;
-}
-
 .merge-teleport-banner {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  z-index: 2;
-  width: min(360px, calc(300% - 16px));
+  margin: 14px auto;
+  width: min(100%, 420px);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -189,9 +189,15 @@
   box-shadow: 0 0 18px #d4a34c88;
 }
 .merge-tile.value-4096,
-.merge-tile.value-8192 {
+.merge-tile.value-8192,
+.merge-tile.value-high {
   background: #627caa;
   font-size: calc(var(--tile-size) * 0.26);
+}
+
+.merge-tile.value-high {
+  font-size: calc(var(--tile-size) * 0.2);
+  overflow-wrap: anywhere;
 }
 
 .merge-tile.spawned {

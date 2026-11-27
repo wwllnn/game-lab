@@ -34,6 +34,12 @@ const ART: Record<Size, { name: string; lines: string[] }[]> = {
     { name: 'Evergreen', lines: ['..#..', '.###.', '#####', '..#..', '.###.'] },
     { name: 'A little home', lines: ['..#..', '.###.', '#####', '#.#.#', '#####'] },
     { name: 'Diamond', lines: ['..#..', '.###.', '#####', '.###.', '..#..'] },
+    { name: 'Sailboat', lines: ['..#..', '.###.', '..###', '#####', '.###.'] },
+    { name: 'Tea time', lines: ['.....', '####.', '#.###', '####.', '.##..'] },
+    { name: 'Key', lines: ['.##..', '#..#.', '.###.', '..#..', '..##.'] },
+    { name: 'Umbrella', lines: ['.###.', '#####', '..#..', '#.#..', '.##..'] },
+    { name: 'Music note', lines: ['..###', '..#.#', '..#.#', '.##.#', '.##..'] },
+    { name: 'Flag', lines: ['####.', '#.##.', '####.', '#....', '#....'] },
   ],
   10: [
     { name: 'Morning coffee', lines: ['..........', '..........', '..........', '.######...', '.########.', '.######.#.', '.########.', '.######...', '..####....', '##########'] },
@@ -50,20 +56,9 @@ const ART: Record<Size, { name: string; lines: string[] }[]> = {
 }
 
 export function puzzlesFor(size: Size): Puzzle[] {
-  return ART[size].flatMap((art, index) => {
-    const original = art.lines.flatMap(line => [...line].map(cell => Number(cell === '#')))
-    const seen = new Set<string>()
-    return [0, 1, 2, 3].flatMap(turn => {
-      let solution = [...original]
-      for (let rotation = 0; rotation < turn; rotation++) {
-        const previous = solution
-        solution = previous.map((_, i) => previous[(size - 1 - i % size) * size + Math.floor(i / size)])
-      }
-      const signature = solution.join('')
-      if (seen.has(signature)) return []
-      seen.add(signature)
-      return [{ id: `${size}-${index}-${turn}`, name: art.name, size, solution, ...getClues(solution, size) }]
-    })
+  return ART[size].map((art, index) => {
+    const solution = art.lines.flatMap(line => [...line].map(cell => Number(cell === '#')))
+    return { id: `${size}-${index}-0`, name: art.name, size, solution, ...getClues(solution, size) }
   })
 }
 
@@ -144,4 +139,47 @@ export function strokeCells(from: number, to: number, size: number): number[] {
     const fraction = steps ? step / steps : 0
     return Math.round(y0 + dy * fraction) * size + Math.round(x0 + dx * fraction)
   })
+}
+
+export type GameState = {
+  puzzle: Puzzle
+  marks: Mark[]
+  history: Mark[][]
+  hints: number
+  seconds: number
+}
+export type GameAction =
+  | { type: 'paint'; marks: Mark[] }
+  | { type: 'hint' }
+  | { type: 'undo' }
+  | { type: 'tick'; seconds: number }
+  | { type: 'replace'; game: GameState }
+
+
+export function newGame(size: Size, previousId?: string, selectedId?: string): GameState {
+  const puzzle = puzzlesFor(size).find(item => item.id === selectedId) ?? choosePuzzle(size, previousId)
+  return { puzzle, marks: Array<Mark>(size * size).fill(0), history: [], hints: 0, seconds: 0 }
+}
+
+export function gameReducer(state: GameState, action: GameAction): GameState {
+  if (action.type === 'replace') return action.game
+  if (isSolved(state.marks, state.puzzle)) return state
+  if (action.type === 'tick') return { ...state, seconds: state.seconds + action.seconds }
+  if (action.type === 'undo') {
+    const marks = state.history.at(-1)
+    return marks ? { ...state, marks, history: state.history.slice(0, -1) } : state
+  }
+  let marks: Mark[]
+  let hints = state.hints
+  if (action.type === 'hint') {
+    const index = state.marks.findIndex((mark, i) => state.puzzle.solution[i] === 1 ? mark !== 1 : mark === 1)
+    if (index === -1) return state
+    marks = [...state.marks]
+    marks[index] = state.puzzle.solution[index] === 1 ? 1 : -1
+    hints++
+  } else {
+    marks = action.marks
+    if (marks.length !== state.marks.length || marks.every((mark, i) => mark === state.marks[i])) return state
+  }
+  return { ...state, marks, hints, history: [...state.history.slice(-99), state.marks] }
 }

@@ -11,6 +11,51 @@ npm run dev
 
 Run `npm run test`, `npm run lint`, and `npm run build` before shipping. The tests use Node.js 22 or newer.
 
+## Leaderboards
+
+All eight games have public top-ten leaderboards backed by a Spring Boot REST API, JDBC, Flyway migrations, and a persistent H2 database. Submit a completed game using a nickname; no account is required. Each round has a unique submission ID so retrying a request does not create duplicate entries. Nicknames are public and are not unique identities. Multiple rounds from the same nickname can appear.
+
+Start the API with Docker Desktop running:
+
+```sh
+docker compose up --build -d
+npm run dev
+```
+
+Alternatively, install Java 21 and Maven, then run these commands in another terminal:
+
+```sh
+cd backend
+mvn spring-boot:run
+```
+
+Database files are saved in `backend/data/` when started this way. Docker uses a named volume that survives restarts. From the repository root, run backend integration tests with `mvn -f backend/pom.xml verify`.
+
+Vite forwards `/api` to `http://127.0.0.1:8080` during development. For production, serve the frontend and proxy `/api` to the backend on the same origin. A static frontend deployment alone cannot serve global rankings. If the API is unavailable, games still work and the leaderboard offers a retry.
+
+| Game | Separate boards | Ranking / eligible results |
+| --- | --- | --- |
+| Minesweeper | Difficulty | Fastest winning clear |
+| Wordle | Word length | Fewest guesses in a win |
+| 2048 | Goal | Highest score when no moves or power-ups remain; continue after reaching the goal to finish the run |
+| Sudoku | Difficulty, with/without hints | Fastest solution |
+| Nonograms | Individual picture, with/without hints | Fastest solution |
+| Color Link | Individual puzzle | Fastest solution |
+| Sokoban | Individual level | Fewest moves in a solution |
+| Solitaire | Draw one / draw three | Fastest winning deal |
+
+Practice tools such as undo, suggestions, and 2048 power-ups remain available. Results are community submitted: the API validates routes, nicknames, and numeric bounds, but does not verify game replays, prevent spoofed scores, or authenticate players. Add replay validation and deployment-level rate limiting before treating rankings as competitive. Equal results are ordered by submission time and then submission ID.
+
+API endpoints:
+
+```text
+GET  /api/leaderboards/{game}/{mode}   -> up to ten entries
+POST /api/leaderboards/{game}/{mode}   -> 204 on success or an identical retry
+```
+
+POST JSON: `{ "submissionId": "<UUID>", "playerName": "Player", "value": 42 }`.
+Game IDs match `src/games/catalog.ts`. Mode keys come from each game's leaderboard component. Returns 400 for invalid input, 404 for unknown boards, and 409 when a submission ID is reused with different data. API configuration supports `PORT`, `DATABASE_URL` (a JDBC H2 URL), `DATABASE_USERNAME`, and `DATABASE_PASSWORD` environment variables.
+
 ## Games
 
 **Minesweeper** has beginner, intermediate, and expert boards. The first reveal and its neighbors are safe. Right-click or use flag mode to mark mines; click an open number to chord. Wins show fireworks, while losses animate outward from the triggered mine. Best times are stored in the browser.

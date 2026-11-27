@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {
   addRandomTile,
   canMove,
+  canTakeTurn,
   emptyBoard,
   hasWon,
   moveBoard,
@@ -163,11 +164,11 @@ test('moves work in all four directions and do not mutate the input', () => {
   ]
 
   const up = moveBoard(board, 'up')
+  assert.equal(up.points, 12)
   assert.deepEqual(
     up.board.map((row) => row[0]),
     [4, 8, 0, 0],
   )
-  assert.equal(up.points, 12)
   assert.deepEqual(up.merged, [
     { row: 0, col: 0 },
     { row: 1, col: 0 },
@@ -180,11 +181,11 @@ test('moves work in all four directions and do not mutate the input', () => {
   ])
 
   const down = moveBoard(board, 'down')
+  assert.equal(down.points, 12)
   assert.deepEqual(
     down.board.map((row) => row[0]),
     [0, 0, 4, 8],
   )
-  assert.equal(down.points, 12)
 
   const sideways = [
     [2, 0, 2, 4],
@@ -206,6 +207,7 @@ test('moves work in all four directions and do not mutate the input', () => {
   ])
   assert.deepEqual(board[0], [2, 0, 0, 0])
   assert.equal(moveBoard(emptyBoard(), 'left').changed, false)
+  assert.equal(moveBoard(emptyBoard(), 'left').points, 0)
 })
 
 test('each goal wins at its target, and no-moves checks reflect the whole grid', () => {
@@ -227,4 +229,20 @@ test('each goal wins at its target, and no-moves checks reflect the whole grid',
   assert.equal(hasWon(stuck, 2048), false)
   stuck[3][3] = 2048
   assert.equal(hasWon(stuck, 2048), true)
+})
+
+
+test('blocked boards allow unused power-ups and lose after those turns are spent', () => {
+  const board = [
+    [2, 4, 2, 4], [4, 2, 4, 2],
+    [2, 4, 2, 4], [4, 2, 4, 2],
+  ]
+  assert.equal(canMove(board), false)
+  assert.equal(canTakeTurn(board, { teleportUsed: false, swapUsed: true, rotateUsed: true }), false)
+  assert.equal(canTakeTurn(board, { teleportUsed: true, swapUsed: false, rotateUsed: true }), true)
+  assert.equal(canTakeTurn(board, { teleportUsed: true, swapUsed: true, rotateUsed: false }), true)
+  const rescued = swapTiles(board, { row: 0, col: 0 }, { row: 0, col: 1 })
+  assert.equal(canTakeTurn(rescued, { teleportUsed: true, swapUsed: true, rotateUsed: true }), true)
+  const rotation = rotateOuterRing(board)
+  assert.equal(canTakeTurn(rotation.board, { teleportUsed: true, swapUsed: true, rotateUsed: true }), canMove(rotation.board))
 })

@@ -13,6 +13,10 @@ Run `npm run test`, `npm run lint`, and `npm run build` before shipping. The tes
 
 ## Leaderboards
 
+The GitHub Pages build sets `VITE_API_ORIGIN` in `.github/workflows/deploy.yml` to the Railway backend address. Local development leaves this unset and uses Vite's `/api` proxy. The API allows browser requests from `https://wwllnn.github.io`; override `app.cors.allowed-origin` when using a different frontend origin.
+
+On Railway, set the service Root Directory to `/backend` so it builds the Spring Boot Dockerfile instead of the Vite frontend. Attach a volume at `/app/data` and set `DATABASE_URL=jdbc:h2:file:/app/data/leaderboard`. Generate a public domain targeting port 8080. Check `/api/leaderboards/minesweeper/beginner`: it should return a JSON array, not HTML.
+
 All eight games have public top-ten leaderboards backed by a Spring Boot REST API, JDBC, Flyway migrations, and a persistent H2 database. Submit a completed game using a nickname; no account is required. Each round has a unique submission ID so retrying a request does not create duplicate entries. Nicknames are public and are not unique identities. Multiple rounds from the same nickname can appear.
 
 Start the API with Docker Desktop running:

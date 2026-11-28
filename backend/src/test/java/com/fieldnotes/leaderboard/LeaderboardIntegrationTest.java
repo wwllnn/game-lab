@@ -21,6 +21,19 @@ class LeaderboardIntegrationTest {
 
     @BeforeEach void clear() { database.update("DELETE FROM leaderboard_entry"); }
 
+    @Test void allowsGitHubPagesAndRejectsOtherOrigins() throws Exception {
+        api.perform(options("/api/leaderboards/minesweeper/beginner")
+            .header("Origin", "https://wwllnn.github.io")
+            .header("Access-Control-Request-Method", "POST")
+            .header("Access-Control-Request-Headers", "content-type"))
+            .andExpect(status().isOk())
+            .andExpect(header().string("Access-Control-Allow-Origin", "https://wwllnn.github.io"));
+        api.perform(options("/api/leaderboards/minesweeper/beginner")
+            .header("Origin", "https://example.com")
+            .header("Access-Control-Request-Method", "POST"))
+            .andExpect(status().isForbidden());
+    }
+
     private String body(UUID id, String name, int value) {
         return """
             {"submissionId":"%s","playerName":"%s","value":%d}

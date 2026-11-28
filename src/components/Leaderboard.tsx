@@ -19,7 +19,8 @@ export default function Leaderboard({ game, mode, label, metric = 'time', result
   const [sending, setSending] = useState(false)
   const [submitted, setSubmitted] = useState('')
   const pending = useRef(false)
-  const endpoint = `/api/leaderboards/${game}/${encodeURIComponent(mode)}`
+  const apiOrigin = (import.meta.env.VITE_API_ORIGIN ?? '').replace(/\/+$/, '')
+  const endpoint = `${apiOrigin}/api/leaderboards/${game}/${encodeURIComponent(mode)}`
   const displayValue = (value: number) => metric === 'time' ? formatTime(value)
     : `${value.toLocaleString()} ${metric === 'score' ? 'pts' : value === 1 ? metric === 'guesses' ? 'guess' : 'move' : metric}`
   const titleId = `leaderboard-${game}`

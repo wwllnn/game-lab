@@ -13,6 +13,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 @RestController
 @RequestMapping("/api/leaderboards")
+@CrossOrigin(origins = "${app.cors.allowed-origin:https://wwllnn.github.io}")
 public class LeaderboardController {
     private final JdbcTemplate database;
 

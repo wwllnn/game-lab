@@ -41,6 +41,8 @@ jobs:
         run: npm run lint
 
       - name: Build
+        env:
+          VITE_API_ORIGIN: https://game-lab-production-327e9784.up.railway.app
         run: npm run build
 
       - name: Configure Pages

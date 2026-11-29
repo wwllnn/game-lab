@@ -162,9 +162,7 @@ export default function ColorLink({ onSelectGame }: { onSelectGame: (game: GameN
   return (
     <main id="top" className="colorlink-game">
       <section className="intro">
-        <div className="eyebrow"><span className="eyebrow-line" /> FIND YOUR CONNECTION <span className="eyebrow-line" /></div>
         <h1>Color Link<span className="title-dot">.</span></h1>
-        <p>A pair of dots. A winding wire. Everything connected.</p>
       </section>
       <div className="game-layout">
         <section className="game-column" aria-label="Color Link game">
@@ -174,7 +172,7 @@ export default function ColorLink({ onSelectGame }: { onSelectGame: (game: GameN
           </div>
           <div className="game-card">
             <div className="game-card-top">
-              <div><span className="aside-kicker">NO LOOSE ENDS</span><h2>{won ? 'All connected.' : 'Make a connection.'}</h2></div>
+              <div><h2>{won ? 'All connected.' : 'Make a connection.'}</h2></div>
               <button className="new-game" onClick={() => start()}>New puzzle ↗</button>
             </div>
             <div className="stats-row">
@@ -243,8 +241,7 @@ export default function ColorLink({ onSelectGame }: { onSelectGame: (game: GameN
           <Leaderboard key={submissionId} game="colorlink" mode={String(puzzle.id)} label={`${size} × ${size} · Level ${level}`}
             result={won ? { value: seconds, submissionId } : undefined} />
 
-          <div className="tip-card"><span className="tip-icon" aria-hidden="true">⌁</span><span className="aside-kicker">A QUICK REMINDER</span>
-            <h3>Leave no<br />square behind.</h3><p>Connect matching dots without crossing wires. Every square belongs to a wire. Drag backward to shorten a route.</p>
+          <div className="tip-card"><p>Connect matching dots without crossing wires. Every square belongs to a wire. Drag backward to shorten a route.</p>
             <button onClick={() => { finish(); setShowHelp(true) }}>How to play →</button>
           </div>
           <GameList activeGame="colorlink" onSelectGame={onSelectGame} />

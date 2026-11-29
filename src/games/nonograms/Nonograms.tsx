@@ -124,9 +124,7 @@ export default function Nonograms({ onSelectGame }: { onSelectGame: (game: GameN
   return (
     <main id="top" className="nonograms-game">
       <section className="intro">
-        <div className="eyebrow"><span className="eyebrow-line" /> A PICTURE IN THE POSSIBILITIES <span className="eyebrow-line" /></div>
         <h1>Nonograms<span className="title-dot">.</span></h1>
-        <p>A few clues. A little logic. A picture waiting to appear.</p>
       </section>
 
       <div className="game-layout">
@@ -142,7 +140,7 @@ export default function Nonograms({ onSelectGame }: { onSelectGame: (game: GameN
           <div className={`game-card${won ? ' nonogram-won' : ''}`}>
             <div className="game-card-top">
               <div>
-                <span className="aside-kicker">CONNECT THE CLUES</span>
+                
                 <h2>{won ? puzzle.name : 'See what unfolds.'}</h2>
               </div>
               <button className="new-game" onClick={() => start()}>New puzzle ↗</button>
@@ -239,9 +237,6 @@ export default function Nonograms({ onSelectGame }: { onSelectGame: (game: GameN
             label={`${puzzle.name}${game.hints ? ' · With hints' : ' · No hints'}`}
             result={won ? { value: game.seconds, submissionId } : undefined} />
           <div className="tip-card">
-            <span className="tip-icon" aria-hidden="true">✳</span>
-            <span className="aside-kicker">A QUICK REMINDER</span>
-            <h3>Space is part<br />of the picture.</h3>
             <p>Each number is a run of filled squares, in order. Leave at least one empty square between runs. Cross out spaces you know are empty.</p>
             <button onClick={() => setShowHowTo(true)}>How to play <span aria-hidden="true">→</span></button>
           </div>
@@ -265,7 +260,7 @@ export default function Nonograms({ onSelectGame }: { onSelectGame: (game: GameN
         onClose={() => setShowHowTo(false)}
       />}
       {won && <PuzzleResult
-        description={`You revealed ${puzzle.name}. A little logic, a lovely little picture.`}
+        description={`You revealed ${puzzle.name}.`}
         time={formatTime(game.seconds)}
         hints={game.hints}
         detail={{ label: 'GRID', value: `${size} × ${size}` }}

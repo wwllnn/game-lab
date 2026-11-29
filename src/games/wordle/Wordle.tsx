@@ -178,14 +178,9 @@ function Wordle({ onSelectGame }: { onSelectGame: (game: GameName) => void }) {
     <div className="word-game">
       <main id="top" ref={mainRef}>
         <section className="intro">
-          <div className="eyebrow">
-            <span className="eyebrow-line" /> THE CLASSICS, REIMAGINED{' '}
-            <span className="eyebrow-line" />
-          </div>
           <h1>
             WORDLE<span className="title-dot">.</span>
           </h1>
-          <p>{wordLength} letters. Six tries. One satisfying little solve.</p>
         </section>
 
         <section className="game-layout word-layout" aria-label={`${wordLength}-letter word game`}>
@@ -330,13 +325,6 @@ function Wordle({ onSelectGame }: { onSelectGame: (game: GameName) => void }) {
             <Leaderboard key={submissionId} game="wordle" mode={String(wordLength)} label={`${wordLength} letters`} metric="guesses"
               result={status === 'won' ? { value: guesses.length, submissionId } : undefined} />
             <div className="tip-card">
-              <span className="tip-icon">✳</span>
-              <span className="aside-kicker">A QUICK REMINDER</span>
-              <h3>
-                Read the
-                <br />
-                colors.
-              </h3>
               <p>
                 Green means the right letter in the right spot. Orange means the letter is
                 elsewhere.
@@ -408,7 +396,7 @@ function Wordle({ onSelectGame }: { onSelectGame: (game: GameName) => void }) {
             >
               ×
             </button>
-            <span className="aside-kicker">THE RULES ARE SIMPLE</span>
+            
             <h2 id="word-how-title">
               How to play<span className="title-dot">.</span>
             </h2>

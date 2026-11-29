@@ -387,14 +387,9 @@ function Merge2048({ onSelectGame }: { onSelectGame: (game: GameName) => void })
     <div className="merge-game">
       <main id="top">
         <section className="intro">
-          <div className="eyebrow">
-            <span className="eyebrow-line" /> THE CLASSICS, REIMAGINED{' '}
-            <span className="eyebrow-line" />
-          </div>
           <h1>
             2048<span className="title-dot">.</span>
           </h1>
-          <p>Slide. Combine. Chase that next big number.</p>
         </section>
 
         <section className="game-layout merge-layout" aria-label="2048 game">
@@ -639,13 +634,6 @@ function Merge2048({ onSelectGame }: { onSelectGame: (game: GameName) => void })
             <Leaderboard key={submissionId} game="merge2048" mode={String(goal)} label={`${goal} goal`} metric="score"
               result={status === 'lost' ? { value: score, submissionId } : undefined} />
             <div className="tip-card">
-              <span className="tip-icon">✳</span>
-              <span className="aside-kicker">A QUICK REMINDER</span>
-              <h3>
-                Plan your
-                <br />
-                next move.
-              </h3>
               <p>Every move slides all tiles. Matching numbers merge into one bigger tile.</p>
               <button onClick={() => setShowHowTo(true)}>
                 How to play <span aria-hidden="true">→</span>

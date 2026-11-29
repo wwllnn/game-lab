@@ -93,9 +93,7 @@ export default function Sudoku({ onSelectGame }: { onSelectGame: (game: GameName
   return (
     <main id="top" className="sudoku-game">
       <section className="intro">
-        <div className="eyebrow"><span className="eyebrow-line" /> A LITTLE ORDER, A LITTLE WONDER <span className="eyebrow-line" /></div>
         <h1>Sudoku<span className="title-dot">.</span></h1>
-        <p>Nine numbers. One perfect place for each.</p>
       </section>
       <div className="game-layout">
         <section aria-label="Sudoku game">
@@ -104,7 +102,7 @@ export default function Sudoku({ onSelectGame }: { onSelectGame: (game: GameName
           </div>
           <div className="game-card">
             <div className="game-card-top">
-              <div><span className="aside-kicker">A MOMENT OF CLARITY</span><h2>{won ? 'Beautifully solved.' : 'Find your focus.'}</h2></div>
+              <div><h2>{won ? 'Beautifully solved.' : 'Find your focus.'}</h2></div>
               <button className="new-game" onClick={() => start()}>New puzzle ↗</button>
             </div>
             <div className="stats-row">
@@ -142,9 +140,6 @@ export default function Sudoku({ onSelectGame }: { onSelectGame: (game: GameName
             label={`${session.difficulty}${session.hints ? ' · With hints' : ' · No hints'}`}
             result={won ? { value: session.seconds, submissionId } : undefined} />
           <div className="tip-card">
-            <span className="tip-icon" aria-hidden="true">✳</span>
-            <span className="aside-kicker">A QUICK REMINDER</span>
-            <h3>Every number<br />belongs somewhere.</h3>
             <p>Fill each row, column, and 3 × 3 box with 1–9, without repeats.</p>
             <button onClick={() => setShowHowTo(true)}>How to play <span aria-hidden="true">→</span></button>
           </div>

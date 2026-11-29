@@ -54,7 +54,6 @@ function App() {
           </span>
         </a>
         <div className="header-right">
-          <span className="header-edition">A LITTLE GAME FOR YOUR BIG BRAIN</span>
           <button
             className="icon-button theme-button"
             onClick={() => setDark(!dark)}
@@ -82,7 +81,6 @@ function App() {
         <span>
           FIELDNOTES <span className="footer-star">✳</span> GAME LAB
         </span>
-        <span>MADE FOR CURIOUS MINDS</span>
       </footer>
     </div>
   )

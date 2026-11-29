@@ -211,9 +211,7 @@ export default function Solitaire({ onSelectGame }: { onSelectGame: (game: GameN
   return (
     <main id="top" className="solitaire-game">
       <section className="intro">
-        <div className="eyebrow"><span className="eyebrow-line" /> A GOOD HAND, A LITTLE PATIENCE <span className="eyebrow-line" /></div>
         <h1>Solitaire<span className="title-dot">.</span></h1>
-        <p>Uncover the possibilities. Put every suit in its place.</p>
       </section>
       <div className="game-layout">
         <section className="game-column" aria-label="Klondike Solitaire game">
@@ -222,7 +220,7 @@ export default function Solitaire({ onSelectGame }: { onSelectGame: (game: GameN
               aria-pressed={game.drawCount === count} onClick={() => deal(count)}>Draw {count === 1 ? 'one' : 'three'}</button>)}
           </div>
           <div className="game-card">
-            <div className="game-card-top"><div><span className="aside-kicker">THE ORIGINAL PATIENCE GAME</span><h2>{won ? 'A perfect finish.' : 'Make your next move.'}</h2></div><button className="new-game" onClick={() => deal()}>New deal ↗</button></div>
+            <div className="game-card-top"><div><h2>{won ? 'A perfect finish.' : 'Make your next move.'}</h2></div><button className="new-game" onClick={() => deal()}>New deal ↗</button></div>
             <div className="stats-row">
               <div className="stat"><div><span className="stat-label">MOVES</span><strong>{moves}</strong></div></div>
               <div className="stat"><div><span className="stat-label">FOUNDATIONS</span><strong>{home} / 52</strong></div></div>
@@ -284,7 +282,7 @@ export default function Solitaire({ onSelectGame }: { onSelectGame: (game: GameN
         <aside className="sidebar">
           <Leaderboard key={submissionId} game="solitaire" mode={String(game.drawCount)} label={`Draw ${game.drawCount}`}
             result={won ? { value: seconds, submissionId } : undefined} />
-          <div className="tip-card"><span className="tip-icon" aria-hidden="true">♠</span><span className="aside-kicker">A QUICK REMINDER</span><h3>Make room<br />for possibilities.</h3><p>Uncover face-down cards. Build down in alternating colors, and reserve empty columns for Kings.</p><button onClick={() => setShowHowTo(true)}>How to play <span aria-hidden="true">→</span></button></div>
+          <div className="tip-card"><p>Uncover face-down cards. Build down in alternating colors, and reserve empty columns for Kings.</p><button onClick={() => setShowHowTo(true)}>How to play <span aria-hidden="true">→</span></button></div>
           <GameList activeGame="solitaire" onSelectGame={onSelectGame} />
           <div className="tiny-note">Restart repeats the same deal. New deal shuffles a fresh deck. Play stays in this visit; nothing is saved.</div>
         </aside>
@@ -299,7 +297,7 @@ export default function Solitaire({ onSelectGame }: { onSelectGame: (game: GameN
           { title: 'Try another approach', description: 'Undo or Z reverses the last action, including draws and automatic flips. Restart repeats the original deal. New deal and changing draw mode shuffle a fresh deck. Random deals are not guaranteed to be winnable.' },
           { title: 'Find your finish', description: 'Find a move highlights a legal option; it does not guarantee a winning strategy. Auto finish becomes available when stock and waste are empty and every column card is face up. It moves the remaining cards home one at a time.' },
         ]} onClose={() => setShowHowTo(false)} />}
-      {won && <PuzzleResult description="Every suit is complete. A little patience paid off."
+      {won && <PuzzleResult description="Every suit is complete."
         time={formatTime(seconds)} secondaryStat={{ label: 'MOVES', value: moves }} detail={{ label: 'MODE', value: `Draw ${game.drawCount}` }}
         replayLabel="New deal →" onReplay={() => deal()} />}
     </main>

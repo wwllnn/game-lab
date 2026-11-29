@@ -339,14 +339,9 @@ function Minesweeper({ onSelectGame }: { onSelectGame: (game: GameName) => void 
     <div className="minesweeper">
       <main id="top">
         <section className="intro">
-          <div className="eyebrow">
-            <span className="eyebrow-line" /> THE CLASSICS, REIMAGINED{' '}
-            <span className="eyebrow-line" />
-          </div>
           <h1>
             MINESWEEPER<span className="title-dot">.</span>
           </h1>
-          <p>A little logic. A little luck. A lot of “just one more game.”</p>
         </section>
         <section className="game-layout" aria-label="Minesweeper game">
           <div className="game-column">
@@ -541,13 +536,6 @@ function Minesweeper({ onSelectGame }: { onSelectGame: (game: GameName) => void 
             <Leaderboard key={game.submissionId} game="minesweeper" mode={game.mode} label={settings[game.mode].label}
               result={game.status === 'won' ? { value: game.seconds, submissionId: game.submissionId } : undefined} />
             <div className="tip-card">
-              <span className="tip-icon">✳</span>
-              <span className="aside-kicker">A QUICK REMINDER</span>
-              <h3>
-                Think before
-                <br />
-                you click.
-              </h3>
               <p>
                 Each number tells you how many mines are hiding in the eight surrounding squares.
               </p>
@@ -602,7 +590,7 @@ function Minesweeper({ onSelectGame }: { onSelectGame: (game: GameName) => void 
             >
               ×
             </button>
-            <span className="aside-kicker">THE RULES ARE SIMPLE</span>
+            
             <h2 id="how-title">
               How to play<span className="title-dot">.</span>
             </h2>

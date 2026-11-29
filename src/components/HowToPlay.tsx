@@ -18,7 +18,7 @@ export default function HowToPlay({ description, instructions, onClose }: HowToP
       onMouseDown={event => { if (event.target === event.currentTarget) onClose() }}>
       <div className="modal">
         <button ref={closeButton} className="modal-close" onClick={onClose} aria-label="Close instructions">×</button>
-        <span className="aside-kicker">THE RULES ARE SIMPLE</span>
+        
         <h2 id={titleId}>How to play<span className="title-dot">.</span></h2>
         <p>{description}</p>
         {instructions.map((instruction, index) => (

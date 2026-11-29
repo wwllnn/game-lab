@@ -130,9 +130,7 @@ export default function Sokoban({ onSelectGame }: { onSelectGame: (game: GameNam
   return (
     <main id="top" className="sokoban-game">
       <section className="intro">
-        <div className="eyebrow"><span className="eyebrow-line" /> A PLACE FOR EVERYTHING <span className="eyebrow-line" /></div>
         <h1>Sokoban<span className="title-dot">.</span></h1>
-        <p>A little space. A few crates. Think one push ahead.</p>
       </section>
       <div className="game-layout">
         <section className="game-column" aria-label="Sokoban game">
@@ -232,7 +230,7 @@ export default function Sokoban({ onSelectGame }: { onSelectGame: (game: GameNam
         <aside className="sidebar">
           <Leaderboard key={submissionId} game="sokoban" mode={String(levelIndex)} label={LEVELS[levelIndex].name} metric="moves"
             result={won ? { value: moves, submissionId } : undefined} />
-          <div className="tip-card"><span className="tip-icon" aria-hidden="true">✳</span><span className="aside-kicker">A QUICK REMINDER</span><h3>Leave yourself<br />a way around.</h3><p>Crates only move when you stand behind them. Keep corners clear unless a goal belongs there.</p><button onClick={() => setShowHowTo(true)}>How to play <span aria-hidden="true">→</span></button></div>
+          <div className="tip-card"><p>Crates only move when you stand behind them. Keep corners clear unless a goal belongs there.</p><button onClick={() => setShowHowTo(true)}>How to play <span aria-hidden="true">→</span></button></div>
           <GameList activeGame="sokoban" onSelectGame={onSelectGame} />
           <div className="tiny-note">Every level is solvable. Undo as often as you like. Progress lasts for this visit.</div>
         </aside>
